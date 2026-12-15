@@ -7,15 +7,6 @@ Two releases:
 1. **Somatic callset** Every PMBB sample with light flagged QC and VEP annotation, for general use.
 2. **CHIP callset** A curated subset in CH genes, with flags for artifacts and germline variants.
 
-| Stage | Rule file | Status |
-|---|---|---|
-| 0. QC | `rules/qc.smk` | written |
-| 1. Calling | `rules/mutect2.smk` | convert to WDL |
-| 2. Light filter | `rules/filter.smk` | proposed |
-| 3. Annotation | `rules/annotate.smk` | written |
-| 4. Aggregate / release | `rules/aggregate.smk` | proposed |
-| 5. CHIP curation | `rules/chip.smk` | written |
-
 ## Layout
 
 ```
@@ -47,7 +38,7 @@ whitelist/   CHIP gene list, variant whitelists, rules tsv (the newest file by d
 | % Mapped | `flagstat` |  | ? |
 | Median insert size | `Picard CollectInsertSizeMetrics` |  | ? |
 
-## 0_qc_coverage.sh (entire cohort)
+### 0_qc_coverage.sh (entire cohort)
 
 Calculates mean, median, and % coverage per sample over CDS regions (not all calling regions) using `mosdepth`. 
 - Excludes reads with mapping quality < 20
@@ -69,7 +60,7 @@ bash 0_qc_coverage.sh aggregate
 ```
 Aggregates per sample metrics. 
 
-## 0_qc_coverage_pilot.sh, 20261215_qc_coverage_plots.R (pilot only)
+### 0_qc_coverage_pilot.sh, 20261215_qc_coverage_plots.R (pilot only)
 
 Extends per-sample aggregates with:
 - Per-gene metrics per individual 
