@@ -9,17 +9,12 @@ Two releases:
 
 | Stage | Rule file | Status |
 |---|---|---|
-| 0. QC | `rules/qc.smk` | proposed |
-| 1. Calling | `rules/mutect2.smk` | written |
+| 0. QC | `rules/qc.smk` | written |
+| 1. Calling | `rules/mutect2.smk` | convert to WDL |
 | 2. Light filter | `rules/filter.smk` | proposed |
 | 3. Annotation | `rules/annotate.smk` | written |
 | 4. Aggregate / release | `rules/aggregate.smk` | proposed |
 | 5. CHIP curation | `rules/chip.smk` | written |
-
-
-### Things to clarify: 
-- Panel of normals (from Daehyun potentially) needed for Mutect2 calling
-- Review CHIP whitelist with Daehyun
 
 ## Layout
 
@@ -31,22 +26,68 @@ whitelist/   CHIP gene list, variant whitelists, rules tsv (the newest file by d
 ```
 ---
 
-## 0. QC (`qc.smk`)
+## 0. QC
 
-Catch bad samples before calling, and their results go into `sample_qc`.
+### 0_prep_bed.sh
+1. .Pulls entire gene bodies and coding sequence (CDS) from GENCODE v50
+2. Intersects these GENCODE regions with the shared probe target regions (between IDT xGen and Twist Comprehensive Exome Panel)
+3. Outputs: a. CDS x capture pad0 for coverage metrics; b. gene body x capture pad100 for calling 
+4. Calculates overlap between CDS/gene body regions and capture, per gene 
 
-| Check | Tool | What it catches |
-|---|---|---|
-| File integrity | `samtools quickcheck`, contigs vs reference `.fai` | truncated CRAMs, wrong reference build |
-| Read groups | `samtools view -H` (`@RG`) | missing or merged read groups |
-| Mapping / duplicates | `samtools flagstat`, `samtools stats -t targets.bed` | low % mapped, high duplicate rate |
-| Coverage | `mosdepth` | mean target coverage, fraction of targets at ≥10/20/50/100x |
-| Sex check | `samtools idxstats` (chrX/chrY ratio) | sample swaps |
-| Report | `multiqc` | one HTML covering all samples |
+### Metrics to collect 
+| QC | Tool | What it catches | Done by PMBB? |
+|---|---|---|---|
+| Freeze | NA |  | Yes |
+| Gender Discordant | ? | Sex mismatches based on exome coverage | Yes |
+| Contamination > 5% | ? | Contamination between samples | Yes |
+| % Duplicates | `MarkDuplicates` | Duplicate % | Yes |
+| File integrity | `samtools quickcheck` | truncated CRAMs, wrong reference build | No | 
+| Coverage | `mosdepth` | mean target coverage, fraction of targets at ≥10/20/50/75x | No | 
+| % Paired | `flagstat` |  | ? |
+| % Mapped | `flagstat` |  | ? |
+| Median insert size | `Picard CollectInsertSizeMetrics` |  | ? |
 
-## 1. Somatic variant calling (`mutect2.smk`)
+## 0_qc_coverage.sh (entire cohort)
+
+Calculates mean, median, and % coverage per sample over CDS regions (not all calling regions) using `mosdepth`. 
+- Excludes reads with mapping quality < 20
+- Excludes reads unmapped, not in primary alignment, QC-fail, PCR/duplicate, supplementary reads
+- 4 threads
+- % coverage thresholds: 20x, 30x, 50x, 75x, 100x
+
+Per sample calculation, submitted through LSF array. 
+```
+LSF array  : N=$(grep -vc '^#' "$MANIFEST")
+bsub -J "pmbbqc[1-${N}]%100" -n 2 -M 4000 -q normal \
+   -o logs/qc.%J.%I.o \
+   -e logs/qc.%J.%I.e \
+    'bash 0_qc_coverage.sh $LSB_JOBINDEX'
+```
+Aggregate across all samples
+```
+bash 0_qc_coverage.sh aggregate
+```
+Aggregates per sample metrics. 
+
+## 0_qc_coverage_pilot.sh, 20261215_qc_coverage_plots.R (pilot only)
+
+Extends per-sample aggregates with:
+- Per-gene metrics per individual 
+- Per-gene cohort summary, stratified by Freeze 
+- Runtime of mosdepth
+
+**Outputs:**
+- `all_samples.summary.tsv` — per sample: mean_depth, median_depth, mosdepth_sec, pct_ge_20X/30X/50X/75X/100X
+- `all_samples.per_gene.tsv` — per sample × gene: mean_depth, pct_ge_20X/30X/50X/75X/100X
+- `per_gene.cohort.tsv` — per gene: n_samples, target_bp, mean_depth overall + per batch
+
+Plots aggregate & batch-stratified % coverages, per gene mean depth by batch (and a version normalized to sample mean to remove global depth differences). 
+
+## 1. Somatic variant calling (`mutect2.smk` / `mutect2.wdl`)
 
 This stage follows the GATK somatic short-variant best practices in tumor-only mode.
+
+**Base calibration.** Reacalibrate base qualities while masking known high-quality variants before Mutect2 calling. 
 
 **Panel of normals (PoN).** Each normal is run through Mutect2 (`--max-mnp-distance 0`) and FilterMutectCalls. The results are combined with GenomicsDBImport and CreateSomaticPanelOfNormals. 
 
@@ -57,6 +98,8 @@ This stage follows the GATK somatic short-variant best practices in tumor-only m
 **Contamination.** GetPileupSummaries is run at common germline SNPs. At those sites, reads that don't fit the sample's own genotype point to DNA from another person. CalculateContamination turns this into a contamination estimate plus tumor segmentation. `gather_contamination` collects the per-sample estimates into one table. 
 
 **Filtering.** FilterMutectCalls combines the contamination table, the segmentation and the orientation priors (`--ob-priors`) and sets FILTER. Its output is one filtered VCF per sample.
+
+**U2AF1.** Targeted pileup extraction for recurrent somatic variants in the U2AF1 gene (16 hotspot mutations on chr21). Uses `pileup_region` Rust binary to count reference and alternate reads at each variant position in BAM/CRAM files. Provides depth and alt-allele counts for validation and batch-specific artifact detection. Region file: `u2af1_vars.txt` (tab-delimited: aa_change, chr, pos, ref, alt). 
 
 ## 2. Light filter (`filter.smk`)
 
