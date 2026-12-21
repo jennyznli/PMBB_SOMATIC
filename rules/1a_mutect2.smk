@@ -10,12 +10,13 @@ import re
 # ---------------------------------------------------------------------------
 
 REF_FASTA = config["reference"]["fasta"]
-REF_FAI = config["reference"]["fai"]
-REF_DICT = config["reference"]["dict"]
+REF_FAI = REF_FASTA + ".fai"
+REF_DICT = REF_FASTA.rsplit(".", 1)[0] + ".dict"
 
 GNOMAD = config["resources"]["gnomad"]
 VARIANTS_FOR_CONTAMINATION = config["resources"]["variants_for_contamination"]
-TARGETS_BED = config["resources"]["targets_bed"]
+CALLING_BED = config["resources"]["calling_bed"]
+TARGETS_BED = config["resources"].get("targets_bed", "")  # optional: for coverage/depth assessment
 MASKED_INTERVALS = config["resources"].get("masked_intervals", "") or ""
 
 PON_CFG = config["pon"]
@@ -125,7 +126,7 @@ rule all:
 
 
 # ---------------------------------------------------------------------------
-# PoN-normal calling + filtering 
+# PoN-normal calling + filtering
 # ---------------------------------------------------------------------------
 
 rule mutect2_pon_normal:
@@ -135,13 +136,15 @@ rule mutect2_pon_normal:
         ref=REF_FASTA, fai=REF_FAI, dict_=REF_DICT,
         reads=sample_path,
         index=index_for,
-        targets=TARGETS_BED,
+        targets=CALLING_BED,
     output:
         vcf=f"{PON_NORMAL_DIR}/{{sample}}/{{sample}}.unfiltered.vcf.gz",
         idx=f"{PON_NORMAL_DIR}/{{sample}}/{{sample}}.unfiltered.vcf.gz.tbi",
         stats=f"{PON_NORMAL_DIR}/{{sample}}/{{sample}}.unfiltered.vcf.gz.stats",
     log:
         "mutect2/logs/mutect2_pon_normal/{sample}.log",
+    benchmark:
+        "mutect2/benchmarks/mutect2_pon_normal/{sample}.txt",
     params:
         extra=PARAMS.get("m2_extra_args", "") or "",
         masked=MASKED_ARG,
@@ -175,6 +178,8 @@ rule filter_mutect_calls_pon_normal:
         stats=f"{PON_NORMAL_DIR}/{{sample}}/{{sample}}.filtering.stats",
     log:
         "mutect2/logs/filter_mutect_calls_pon_normal/{sample}.log",
+    benchmark:
+        "mutect2/benchmarks/filter_mutect_calls_pon_normal/{sample}.txt",
     params:
         extra=PARAMS.get("m2_extra_filtering_args", "") or "",
     resources:
@@ -206,7 +211,7 @@ rule mutect2_tumor:
         ref=REF_FASTA, fai=REF_FAI, dict_=REF_DICT,
         reads=sample_path,
         index=index_for,
-        targets=TARGETS_BED,
+        targets=CALLING_BED,
         pon=[PON_VCF, PON_VCF + ".tbi"] if USE_PON else [],
     output:
         vcf=f"{TUMOR_DIR}/{{sample}}/{{sample}}.{ANALYSIS_LABEL}.unfiltered.vcf.gz",
@@ -215,6 +220,8 @@ rule mutect2_tumor:
         f1r2=f"{TUMOR_DIR}/{{sample}}/{{sample}}.{ANALYSIS_LABEL}.f1r2.tar.gz",
     log:
         f"mutect2/logs/{ANALYSIS_LABEL}/mutect2_tumor/{{sample}}.log",
+    benchmark:
+        f"mutect2/benchmarks/{ANALYSIS_LABEL}/mutect2_tumor/{{sample}}.txt",
     params:
         pon_arg=pon_arg,
         extra=PARAMS.get("m2_extra_args", "") or "",
@@ -246,12 +253,14 @@ rule get_pileup_summaries:
         ref=REF_FASTA,
         reads=sample_path,
         index=index_for,
-        targets=TARGETS_BED,
+        targets=CALLING_BED,
         variants_for_contamination=VARIANTS_FOR_CONTAMINATION,
     output:
         table=f"{TUMOR_DIR}/{{sample}}/{{sample}}.{ANALYSIS_LABEL}.pileups.table",
     log:
         f"mutect2/logs/{ANALYSIS_LABEL}/get_pileup_summaries/{{sample}}.log",
+    benchmark:
+        f"mutect2/benchmarks/{ANALYSIS_LABEL}/get_pileup_summaries/{{sample}}.txt",
     resources:
         mem_mb=4000,
     shell:
@@ -278,6 +287,8 @@ rule learn_read_orientation_model:
         f"{TUMOR_DIR}/{{sample}}/{{sample}}.{ANALYSIS_LABEL}.artifact-priors.tar.gz",
     log:
         f"mutect2/logs/{ANALYSIS_LABEL}/learn_read_orientation_model/{{sample}}.log",
+    benchmark:
+        f"mutect2/benchmarks/{ANALYSIS_LABEL}/learn_read_orientation_model/{{sample}}.txt",
     resources:
         mem_mb=7000,
     shell:
@@ -297,6 +308,8 @@ rule calculate_contamination:
         segments=f"{TUMOR_DIR}/{{sample}}/{{sample}}.{ANALYSIS_LABEL}.segments.table",
     log:
         f"mutect2/logs/{ANALYSIS_LABEL}/calculate_contamination/{{sample}}.log",
+    benchmark:
+        f"mutect2/benchmarks/{ANALYSIS_LABEL}/calculate_contamination/{{sample}}.txt",
     resources:
         mem_mb=4000,
     shell:
@@ -342,6 +355,8 @@ rule filter_mutect_calls_tumor:
         stats=f"{TUMOR_DIR}/{{sample}}/{{sample}}.{ANALYSIS_LABEL}.filtering.stats",
     log:
         f"mutect2/logs/{ANALYSIS_LABEL}/filter_mutect_calls_tumor/{{sample}}.log",
+    benchmark:
+        f"mutect2/benchmarks/{ANALYSIS_LABEL}/filter_mutect_calls_tumor/{{sample}}.txt",
     params:
         extra=PARAMS.get("m2_extra_filtering_args", "") or "",
     resources:
@@ -373,12 +388,14 @@ if BUILD_PON:
             tbis=expand(f"{PON_NORMAL_DIR}/{{sample}}/{{sample}}.filtered.vcf.gz.tbi", sample=list(NORMAL_SAMPLES)),
             ref=REF_FASTA, fai=REF_FAI, dict_=REF_DICT,
             gnomad=GNOMAD,
-            targets=TARGETS_BED,
+            targets=CALLING_BED,
         output:
             vcf=PON_VCF,
             idx=PON_VCF + ".tbi",
         log:
             "mutect2/logs/genomicsdb_and_panel/genomicsdb_and_panel.log",
+        benchmark:
+            "mutect2/benchmarks/genomicsdb_and_panel/genomicsdb_and_panel.txt",
         params:
             vcf_args=lambda wc, input: " -V ".join(input.vcfs),
             masked=MASKED_ARG,

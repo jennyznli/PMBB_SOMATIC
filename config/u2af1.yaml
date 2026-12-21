@@ -1,0 +1,14 @@
+# U2AF1 hotspot pileup extraction config
+
+# Input files
+u2af1_vars: pileup_region/u2af1_vars.txt
+pileup_region_binary: /home/jennyzli/jenny/00-pmbb/pileup_region/target/release/pileup_region
+manifest: /home/jennyzli/jenny/00-pmbb/input/20261214_brad_manifest.tsv  # TSV with PMBB_ID, cram_path columns
+reference_fasta: /home/jennyzli/resources/Genomes/Human/hg38/fa/Homo_sapiens_assembly38.fasta 
+
+# Output directory
+outdir: /home/jennyzli/jenny/00-pmbb/u2af1
+
+# Harmonization filters
+min_alt: 3        # minimum alt count 
+min_depth: 10     # minimum depth 
