@@ -1,6 +1,6 @@
 # ========================
 # PMBB COVERAGE QC: BATCH (FREEZE) DIFFERENCES
-# Inputs: aggregate output of somatic/scripts/0_qc_coverage_pilot.sh + the QC manifest (Freeze = col 3)
+# Inputs: aggregate output of somatic/scripts/0c_coverage_pilot.sh + the QC manifest (Freeze = col 3)
 #   1. per sample : mean depth and % target >= Nx by Freeze
 #   2. per gene   : mean depth per sample, by Freeze (genes ordered by overall median)
 #   3. per gene   : same, normalized to each sample's overall mean depth

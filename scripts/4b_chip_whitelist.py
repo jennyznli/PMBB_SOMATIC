@@ -1,22 +1,21 @@
 """
-CHIP whitelist annotator for VEP-parsed rows
+4b. CH whitelist flags + functional_candidate on 4a output (snake_case columns)
 
 Whitelist dir (latest file per pattern):
-  *_chip_rheum_genes.txt   gene list: one gene per line, or a tsv w/ Gene (+ Accession) columns
+  *_somatic_genes.txt      gene list: one gene per line, or a tsv w/ Gene (+ Accession) columns
   *_chip_missense.txt      Gene, AAChange
   *_chip_lof.txt           Gene
   *_chip_splice.txt        Gene
   *_chip_rules.tsv         gene, var_class, exons, aa_ranges, action, note
 
 Added columns:
-  wl_whitelist     meets any whitelist criteria
-  wl_mis           missense variant
-  wl_lof           loss-of-function variant
-  wl_splice        splice variant
-  wl_exception     exception
-  wl_manualreview  needs manual review
-  wl_rule          custom written fields read in from *_chip_rules.tsv
-  wl_transcript    MANE.Select == the gene list's Accession; '.' = no MANE / no Accession in the gene list
+  ch_mis, ch_lof, ch_splice   CH missense / loss-of-function / splice match
+  ch_exception                matches a gene-specific rule in *_chip_rules.tsv
+  ch_manualreview             needs manual review
+  ch_rule                     matching rule identifiers
+  ch_transcript               mane_select == the gene list's Accession; '.' = no MANE / no Accession
+  whitelist                   any of ch_mis / ch_lof / ch_splice / ch_exception (manual review alone is not a match)
+  functional_candidate        functional_tier 1/2 OR whitelist
 """
 
 import os
@@ -25,9 +24,9 @@ import csv
 import glob
 import argparse
 
-REQUIRED=['Gene','Variant.Consequence','Amino.acids','Protein.position','EXON','INTRON','MANE.Select']
+REQUIRED=['gene','consequence','amino_acids','protein_position','hgvsp','exon','intron','mane_select','functional_tier']
 
-WL_COLS=['wl_whitelist','wl_mis','wl_lof','wl_splice','wl_exception','wl_manualreview','wl_rule','wl_transcript']
+WL_COLS=['ch_mis','ch_lof','ch_splice','ch_exception','ch_manualreview','ch_rule','ch_transcript','whitelist','functional_candidate']
 
 # maps VEP consequence term -> whitelist class ('&' consequences are split)
 CLASS_OF={'missense_variant':'missense',
@@ -40,8 +39,8 @@ CLASS_OF={'missense_variant':'missense',
 CLASS_ALIASES={'lof':{'nonsense','frameshift'},'inframe':{'inframe_deletion','inframe_insertion'}}
 VALID_CLASSES=set(CLASS_OF.values())|set(CLASS_ALIASES)
 
-# gene list pattern, shared w/ chip_seq_filtering.py
-GENES_PATTERN='*_chip_rheum_genes.txt'
+# gene list pattern
+GENES_PATTERN='*_somatic_genes.txt'
 
 # whitelist file reader, stores rows as a list of dicts
 def _rows(path):
@@ -83,11 +82,11 @@ def _region_num(s):
     return _first_int(re.split(r'[|/]',s or '')[0])
 
 # returns the residue span (lo, hi) of a variant: HGVSp (p.Met326IlefsTer19 -> 326, p.Glu746_Ala750del -> 746-750),
-# else Protein.position; None if neither has a position
+# else protein_position; None if neither has a position
 HGVSP_RE=re.compile(r'p\.[A-Z][a-z]{2}(\d+)(?:_[A-Z][a-z]{2}(\d+))?')
 def _aa_span(row):
-    m=HGVSP_RE.search(row.get('HGVSp') or '')
-    pos=[int(x) for x in (m.groups() if m else re.findall(r'\d+',(row['Protein.position'] or '').split('/')[0])) if x]
+    m=HGVSP_RE.search(row.get('hgvsp') or '')
+    pos=[int(x) for x in (m.groups() if m else re.findall(r'\d+',(row['protein_position'] or '').split('/')[0])) if x]
     return (min(pos),max(pos)) if pos else None
 
 # returns the whitelist classes for a VEP consequence string
@@ -160,13 +159,13 @@ class Whitelist:
 
         if rule['exons']:
             # if it has an INTRON value
-            if 'splice' in classes and row['INTRON'] not in ('','.'):
-                n=_region_num(row['INTRON'])          # intron n = between exons n and n+1
+            if 'splice' in classes and row['intron'] not in ('','.'):
+                n=_region_num(row['intron'])          # intron n = between exons n and n+1
                 # check if the intron is adjacent to a whitelisted exon
                 ok=n is not None and any(lo-1<=n<=hi for lo,hi in rule['exons'])
             else:
                 # check if the exon is in the whitelist
-                n=_region_num(row['EXON'])
+                n=_region_num(row['exon'])
                 ok=n is not None and any(lo<=n<=hi for lo,hi in rule['exons'])
             if not ok:
                 return False
@@ -175,35 +174,35 @@ class Whitelist:
 
     def annotate(self,row):
         # initialize whitelist status and matching rules
-        out={'wl_whitelist':False,'wl_mis':False,'wl_lof':False,'wl_splice':False,'wl_exception':False,
-             'wl_manualreview':False,'wl_rule':[],'wl_transcript':'.'}
+        out={'ch_mis':False,'ch_lof':False,'ch_splice':False,'ch_exception':False,
+             'ch_manualreview':False,'ch_rule':[],'ch_transcript':'.','whitelist':False}
 
-        gene=row['Gene']
+        gene=row['gene']
 
         if gene in self.accession:
-            classes=var_classes(row['Variant.Consequence'])
-            mane=(row['MANE.Select'] or '').split('.')[0]
+            classes=var_classes(row['consequence'])
+            mane=(row['mane_select'] or '').split('.')[0]
 
             # TRUE / FALSE = MANE transcript (version dropped) matches the whitelist Accession; '.' = no MANE / Accession
             if mane and self.accession[gene]:
-                out['wl_transcript']=mane==self.accession[gene]
+                out['ch_transcript']=mane==self.accession[gene]
             
             # check if missense and protein change is in the missense whitelist
-            pc=protein_change(row['Amino.acids'],row['Protein.position'])
+            pc=protein_change(row['amino_acids'],row['protein_position'])
             if pc and (gene,pc) in self.missense:
-                out['wl_mis']=True
-                out['wl_rule'].append('missense')
+                out['ch_mis']=True
+                out['ch_rule'].append('missense')
             
             # check if variant is in a LoF gene
             lof=classes&CLASS_ALIASES['lof']
             if lof and gene in self.lof_genes and not any((gene,c) in self.restricted for c in lof):
-                out['wl_lof']=True
-                out['wl_rule'].append('lof')
+                out['ch_lof']=True
+                out['ch_rule'].append('lof')
 
             # check if variant is in a splice gene
             if 'splice' in classes and gene in self.splice_genes and (gene,'splice') not in self.restricted:
-                out['wl_splice']=True
-                out['wl_rule'].append('splice')
+                out['ch_splice']=True
+                out['ch_rule'].append('splice')
             
             # check if variant matches a custom rule
             for rule in self.rules:
@@ -212,52 +211,57 @@ class Whitelist:
                     continue
                 
                 if rule['action']=='manualreview':
-                    out['wl_manualreview']=True
-                    out['wl_rule'].append('manual_review')
+                    out['ch_manualreview']=True
+                    out['ch_rule'].append('manual_review')
                     continue
                 
-                out['wl_exception']=True
+                out['ch_exception']=True
 
-                out['wl_rule'].append(f"{rule['label']}")
+                out['ch_rule'].append(f"{rule['label']}")
 
                 hit=rule['classes']&classes
 
-                out['wl_mis']|='missense' in hit
-                out['wl_lof']|=bool(hit&CLASS_ALIASES['lof'])
-                out['wl_splice']|='splice' in hit
+                out['ch_mis']|='missense' in hit
+                out['ch_lof']|=bool(hit&CLASS_ALIASES['lof'])
+                out['ch_splice']|='splice' in hit
             
             # overall whitelist flag
-            out['wl_whitelist']=out['wl_mis'] or out['wl_lof'] or out['wl_splice'] or out['wl_exception']
+            out['whitelist']=out['ch_mis'] or out['ch_lof'] or out['ch_splice'] or out['ch_exception']
         
         # format output values
-        out['wl_rule']='; '.join(out['wl_rule']) or '.'
+        out['ch_rule']='; '.join(out['ch_rule']) or '.'
+        out['functional_candidate']=str(row['functional_tier']) in ('1','2') or out['whitelist']
 
         return {k:('TRUE' if v is True else 'FALSE' if v is False else v) for k,v in out.items()}
 
-# adds whitelist columns to a csv
 def main(argv=None):
-    p=argparse.ArgumentParser(description='Add CHIP whitelist columns (wl_*) to a VEP-parsed csv.')
-    p.add_argument('-i','--input',required=True)
-    p.add_argument('-o','--output',required=True)
+    p=argparse.ArgumentParser(description='Add CH whitelist flags and functional_candidate to 4a output.')
+    p.add_argument('-i','--input',required=True,help='4a functional TSV')
+    p.add_argument('-o','--output',required=True,help='all rows + flags')
+    p.add_argument('-c','--candidates',required=True,help='functional_candidate rows only')
     p.add_argument('--whitelist-dir',default='whitelist')
     p.add_argument('--rules',default=None,help='default: latest WHITELIST_DIR/*_chip_rules.tsv')
     args=p.parse_args(argv)
     wl=Whitelist(args.whitelist_dir,args.rules)
-    n=n_wl=n_mr=0
-    with open(args.input,newline='') as fh, open(args.output,'w',newline='') as fo:
-        reader=csv.DictReader(fh)
+    n=n_wl=n_mr=n_fc=0
+    with open(args.input,newline='') as fh, open(args.output,'w',newline='') as fo, open(args.candidates,'w',newline='') as fc:
+        reader=csv.DictReader(fh,delimiter='\t')
         missing=[c for c in REQUIRED if c not in (reader.fieldnames or [])]
         if missing:
             raise SystemExit(f'{args.input} is missing columns: {missing}')
-        w=csv.DictWriter(fo,fieldnames=reader.fieldnames+WL_COLS,quoting=csv.QUOTE_NONNUMERIC)
-        w.writeheader()
+        fields=reader.fieldnames+[c for c in WL_COLS if c not in reader.fieldnames]
+        w,wc=(csv.DictWriter(x,fieldnames=fields,delimiter='\t') for x in (fo,fc))
+        w.writeheader(); wc.writeheader()
         for row in reader:
             row.update(wl.annotate(row))
             n+=1
-            n_wl+=row['wl_whitelist']=='TRUE'
-            n_mr+=row['wl_manualreview']=='TRUE'
+            n_wl+=row['whitelist']=='TRUE'
+            n_mr+=row['ch_manualreview']=='TRUE'
             w.writerow(row)
-    print(f'{n} rows: {n_wl} whitelisted, {n_mr} manual review -> {args.output}')
+            if row['functional_candidate']=='TRUE':
+                n_fc+=1
+                wc.writerow(row)
+    print(f'{n} rows: {n_wl} whitelisted, {n_mr} manual review, {n_fc} functional candidates')
     print('whitelist files: '+', '.join(f'{k}={v}' for k,v in wl.paths.items()))
 
 
