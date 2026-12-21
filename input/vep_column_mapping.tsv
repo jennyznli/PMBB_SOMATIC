@@ -1,0 +1,160 @@
+old_name	new_name	source	keep	description
+ID	variant_id	VCF	yes	Normalized variant ID chr_pos_ref_alt
+Chr	chrom	VCF	yes	Chromosome (GRCh38)
+Start	pos	VCF	yes	1-based VCF position
+REF	ref	VCF	yes	Reference allele
+ALT	alt	VCF	yes	Alternate allele
+FILTER	filter	VCF	no	Sites-only VCF FILTER (not informative)
+Allele	vep_allele	VEP	no	VEP-trimmed allele (redundant with alt)
+SYMBOL	gene	VEP	yes	Gene symbol
+Gene	gene_id	VEP	yes	Ensembl gene ID
+SYMBOL_SOURCE	gene_symbol_source	VEP	yes	Source of gene symbol
+HGNC_ID	hgnc_id	VEP	yes	HGNC gene ID
+Feature_type	feature_type	VEP	yes	"Feature type (Transcript, RegulatoryFeature, ...)"
+Feature	transcript_id	VEP	yes	Ensembl transcript ID
+BIOTYPE	biotype	VEP	yes	Transcript biotype
+CANONICAL	canonical	VEP	yes	Ensembl canonical transcript flag
+MANE	mane	VEP	yes	MANE transcript type
+MANE_SELECT	mane_select	VEP	yes	MANE Select RefSeq transcript
+MANE_PLUS_CLINICAL	mane_plus_clinical	VEP	yes	MANE Plus Clinical RefSeq transcript
+PICK	vep_pick	VEP	yes	1 = consequence picked per allele and gene (--flag_pick_allele_gene)
+TSL	tsl	VEP	yes	Transcript support level
+APPRIS	appris	VEP	yes	APPRIS isoform annotation
+CCDS	ccds	VEP	yes	CCDS ID
+ENSP	protein_id	VEP	yes	Ensembl protein ID
+SWISSPROT	swissprot	VEP	yes	UniProtKB/Swiss-Prot ID
+TREMBL	trembl	VEP	yes	UniProtKB/TrEMBL ID
+UNIPARC	uniparc	VEP	yes	UniParc ID
+UNIPROT_ISOFORM	uniprot_isoform	VEP	yes	UniProt isoform
+SOURCE	transcript_source	VEP	yes	Transcript source (Ensembl/RefSeq)
+REFSEQ_MATCH	refseq_match	VEP	yes	RefSeq transcript match to reference
+GIVEN_REF	given_ref	VEP	no	Input reference allele
+USED_REF	used_ref	VEP	no	Reference allele used by VEP
+BAM_EDIT	bam_edit	VEP	no	RefSeq BAM edit status
+Consequence	consequence	VEP	yes	Sequence Ontology consequence terms (& separated)
+IMPACT	impact	VEP	yes	VEP impact (HIGH/MODERATE/LOW/MODIFIER)
+VARIANT_CLASS	variant_class	VEP	yes	SO variant class
+EXON	exon	VEP	yes	Exon number / total
+INTRON	intron	VEP	yes	Intron number / total
+HGVSc	hgvsc	VEP	yes	HGVS coding change
+HGVSp	hgvsp	VEP	yes	HGVS protein change
+HGVS_OFFSET	hgvs_offset	VEP	yes	HGVS 3' shift offset
+cDNA_position	cdna_position	VEP	yes	cDNA position
+CDS_position	cds_position	VEP	yes	CDS position
+Protein_position	protein_position	VEP	yes	Protein position
+Amino_acids	amino_acids	VEP	yes	Reference/alternate amino acids
+Codons	codons	VEP	yes	Reference/alternate codons
+DISTANCE	distance	VEP	yes	Distance to transcript
+STRAND	strand	VEP	yes	Feature strand
+FLAGS	transcript_flags	VEP	yes	"Transcript flags (cds_start_NF, ...)"
+DOMAINS	domains	VEP	yes	Overlapping protein domains
+miRNA	mirna	VEP	yes	miRNA secondary structure position
+MOTIF_NAME	motif_name	VEP	yes	Regulatory motif name
+MOTIF_POS	motif_pos	VEP	yes	Position in motif
+HIGH_INF_POS	motif_high_inf_pos	VEP	yes	High-information motif position
+MOTIF_SCORE_CHANGE	motif_score_change	VEP	yes	Motif score change
+TRANSCRIPTION_FACTORS	transcription_factors	VEP	yes	Transcription factors binding the motif
+ALLELE_NUM	allele_num	VEP	no	Allele number in input
+MINIMISED	minimised	VEP	no	Allele minimised by VEP
+Existing_variation	existing_variation	VEP	yes	Colocated known variant IDs
+SOMATIC	existing_somatic	VEP	yes	Colocated variant somatic status
+PHENO	existing_pheno	VEP	yes	Colocated variant phenotype flag
+PUBMED	existing_pubmed	VEP	yes	PubMed IDs for colocated variants
+GENE_PHENO	gene_pheno	VEP	yes	Gene associated with a phenotype
+CLIN_SIG	vep_clin_sig	VEP	yes	Clinical significance of colocated variant (VEP cache; see clinvar_clnsig)
+SIFT	sift	VEP	yes	SIFT prediction(score)
+PolyPhen	polyphen	VEP	yes	PolyPhen prediction(score)
+AF	kg_af	1000 Genomes	yes	1000 Genomes global AF
+AFR_AF	kg_afr_af	1000 Genomes	yes	1000 Genomes AFR AF
+AMR_AF	kg_amr_af	1000 Genomes	yes	1000 Genomes AMR AF
+EAS_AF	kg_eas_af	1000 Genomes	yes	1000 Genomes EAS AF
+EUR_AF	kg_eur_af	1000 Genomes	yes	1000 Genomes EUR AF
+SAS_AF	kg_sas_af	1000 Genomes	yes	1000 Genomes SAS AF
+gnomADe_AF	gnomade_af	gnomAD exomes	yes	gnomAD exomes global AF
+gnomADe_AFR_AF	gnomade_afr_af	gnomAD exomes	yes	gnomAD exomes AFR AF
+gnomADe_AMR_AF	gnomade_amr_af	gnomAD exomes	yes	gnomAD exomes AMR AF
+gnomADe_ASJ_AF	gnomade_asj_af	gnomAD exomes	yes	gnomAD exomes ASJ AF
+gnomADe_EAS_AF	gnomade_eas_af	gnomAD exomes	yes	gnomAD exomes EAS AF
+gnomADe_FIN_AF	gnomade_fin_af	gnomAD exomes	yes	gnomAD exomes FIN AF
+gnomADe_MID_AF	gnomade_mid_af	gnomAD exomes	yes	gnomAD exomes MID AF
+gnomADe_NFE_AF	gnomade_nfe_af	gnomAD exomes	yes	gnomAD exomes NFE AF
+gnomADe_REMAINING_AF	gnomade_remaining_af	gnomAD exomes	yes	gnomAD exomes remaining AF
+gnomADe_SAS_AF	gnomade_sas_af	gnomAD exomes	yes	gnomAD exomes SAS AF
+gnomADg_AF	gnomadg_af	gnomAD genomes	yes	gnomAD genomes global AF
+gnomADg_AFR_AF	gnomadg_afr_af	gnomAD genomes	yes	gnomAD genomes AFR AF
+gnomADg_AMI_AF	gnomadg_ami_af	gnomAD genomes	yes	gnomAD genomes AMI AF
+gnomADg_AMR_AF	gnomadg_amr_af	gnomAD genomes	yes	gnomAD genomes AMR AF
+gnomADg_ASJ_AF	gnomadg_asj_af	gnomAD genomes	yes	gnomAD genomes ASJ AF
+gnomADg_EAS_AF	gnomadg_eas_af	gnomAD genomes	yes	gnomAD genomes EAS AF
+gnomADg_FIN_AF	gnomadg_fin_af	gnomAD genomes	yes	gnomAD genomes FIN AF
+gnomADg_MID_AF	gnomadg_mid_af	gnomAD genomes	yes	gnomAD genomes MID AF
+gnomADg_NFE_AF	gnomadg_nfe_af	gnomAD genomes	yes	gnomAD genomes NFE AF
+gnomADg_REMAINING_AF	gnomadg_remaining_af	gnomAD genomes	yes	gnomAD genomes remaining AF
+gnomADg_SAS_AF	gnomadg_sas_af	gnomAD genomes	yes	gnomAD genomes SAS AF
+MAX_AF	vep_max_af	VEP	yes	Max AF across 1000 Genomes and gnomAD populations (VEP)
+MAX_AF_POPS	vep_max_af_pops	VEP	yes	Population(s) with vep_max_af
+	gnomade_max_af	derived (3)	yes	"Max gnomAD exomes AF across AFR, AMR, EAS, NFE, SAS (grpmax groups)"
+LoF	loftee_lof	LOFTEE	yes	LOFTEE call (HC/LC)
+LoF_filter	loftee_filter	LOFTEE	yes	LOFTEE filters failed
+LoF_flags	loftee_flags	LOFTEE	yes	LOFTEE flags
+LoF_info	loftee_info	LOFTEE	yes	LOFTEE info
+am_class	alphamissense_class	AlphaMissense	yes	AlphaMissense class (likely_benign/ambiguous/likely_pathogenic)
+am_pathogenicity	alphamissense_score	AlphaMissense	yes	AlphaMissense pathogenicity score
+REVEL	revel_score	REVEL	yes	REVEL score
+CADD_PHRED	cadd_phred	CADD	yes	CADD PHRED-scaled score
+CADD_RAW	cadd_raw	CADD	yes	CADD raw score
+SpliceAI_pred_SYMBOL	spliceai_gene	SpliceAI	yes	SpliceAI gene symbol
+SpliceAI_pred_DS_AG	spliceai_ds_ag	SpliceAI	yes	"SpliceAI delta score, acceptor gain"
+SpliceAI_pred_DS_AL	spliceai_ds_al	SpliceAI	yes	"SpliceAI delta score, acceptor loss"
+SpliceAI_pred_DS_DG	spliceai_ds_dg	SpliceAI	yes	"SpliceAI delta score, donor gain"
+SpliceAI_pred_DS_DL	spliceai_ds_dl	SpliceAI	yes	"SpliceAI delta score, donor loss"
+SpliceAI_pred_DP_AG	spliceai_dp_ag	SpliceAI	yes	"SpliceAI delta position, acceptor gain"
+SpliceAI_pred_DP_AL	spliceai_dp_al	SpliceAI	yes	"SpliceAI delta position, acceptor loss"
+SpliceAI_pred_DP_DG	spliceai_dp_dg	SpliceAI	yes	"SpliceAI delta position, donor gain"
+SpliceAI_pred_DP_DL	spliceai_dp_dl	SpliceAI	yes	"SpliceAI delta position, donor loss"
+	spliceai_ds_max	derived (3)	yes	Max of the four SpliceAI delta scores
+NMD	nmd	NMD	yes	NMD escape prediction (NMD plugin)
+5UTR_annotation	utr5_annotation	UTRAnnotator	yes	5' UTR uORF annotation
+5UTR_consequence	utr5_consequence	UTRAnnotator	yes	5' UTR uORF consequence
+Existing_uORFs	utr5_existing_uorfs	UTRAnnotator	yes	Existing uORFs
+Existing_InFrame_oORFs	utr5_existing_inframe_oorfs	UTRAnnotator	yes	Existing in-frame oORFs
+Existing_OutOfFrame_oORFs	utr5_existing_outofframe_oorfs	UTRAnnotator	yes	Existing out-of-frame oORFs
+MaveDB_score	mavedb_score	MaveDB	yes	MaveDB functional score
+MaveDB_urn	mavedb_urn	MaveDB	yes	MaveDB score set URN
+MaveDB_doi	mavedb_doi	MaveDB	yes	MaveDB publication DOI
+MaveDB_nt	mavedb_nt	MaveDB	yes	MaveDB nucleotide change
+MaveDB_pro	mavedb_pro	MaveDB	yes	MaveDB protein change
+ClinVar	clinvar_id	ClinVar	yes	ClinVar variation ID
+ClinVar_CLNSIG	clinvar_clnsig	ClinVar	yes	ClinVar clinical significance
+ClinVar_CLNREVSTAT	clinvar_clnrevstat	ClinVar	yes	ClinVar review status
+ClinVar_CLNDN	clinvar_clndn	ClinVar	yes	ClinVar disease name
+ClinVar_ONC	clinvar_onc	ClinVar	yes	ClinVar oncogenicity classification
+ClinVar_ONCREVSTAT	clinvar_oncrevstat	ClinVar	yes	ClinVar oncogenicity review status
+ClinVar_ONCDN	clinvar_oncdn	ClinVar	yes	ClinVar oncogenicity disease name
+ClinVar_ONCCONF	clinvar_oncconf	ClinVar	yes	ClinVar conflicting oncogenicity classifications
+ClinVar_SCI	clinvar_sci	ClinVar	yes	ClinVar somatic clinical impact (AMP/ASCO/CAP tier)
+ClinVar_SCIREVSTAT	clinvar_scirevstat	ClinVar	yes	ClinVar somatic clinical impact review status
+ClinVar_SCIDN	clinvar_scidn	ClinVar	yes	ClinVar somatic clinical impact disease name
+ClinVar_AutoGVP	autogvp_classification	AutoGVP	yes	AutoGVP germline classification
+OncoKB.Oncogenic	oncokb_oncogenic	OncoKB	yes	OncoKB oncogenicity (tumor-type agnostic)
+OncoKB.MutationEffect	oncokb_mutation_effect	OncoKB	yes	OncoKB mutation effect
+OncoKB.Hotspot	oncokb_hotspot	OncoKB	yes	OncoKB hotspot
+OncoKB.VariantExist	oncokb_variant_exist	OncoKB	yes	Variant curated in OncoKB
+OncoKB.Alteration	oncokb_alteration	OncoKB	yes	OncoKB alteration name
+OncoKB.HighestSensitiveLevel	oncokb_highest_sensitive_level	OncoKB	yes	Highest therapeutic sensitivity level
+OncoKB.HighestResistanceLevel	oncokb_highest_resistance_level	OncoKB	yes	Highest therapeutic resistance level
+OncoKB.Treatments	oncokb_treatments	OncoKB	yes	OncoKB treatments
+OncoKB.GeneType	oncokb_gene_type	OncoKB	yes	OncoKB gene type (oncogene/TSG)
+OncoKB.DataVersion	oncokb_data_version	OncoKB	yes	OncoKB data version
+	functional_tier	derived (4a)	yes	Functional tier 1-4 (README 4a)
+	tier_reason	derived (4a)	yes	Criteria that set functional_tier (; separated)
+	ch_mis	derived (4b)	yes	Matches CH missense whitelist
+	ch_lof	derived (4b)	yes	Matches gene-specific CH loss-of-function criteria
+	ch_splice	derived (4b)	yes	Matches CH splice criteria
+	ch_exception	derived (4b)	yes	Matches a gene-specific CH exception
+	ch_rule	derived (4b)	yes	Matching CH rule identifiers
+	ch_transcript	derived (4b)	yes	mane_select matches the gene list's Accession (TRUE/FALSE; . = not assessable)
+	ch_manualreview	derived (4b)	yes	Requires CH manual review
+	rh_mis	derived (4b)	yes	Matches rheumatology missense whitelist
+	whitelist	derived (4b)	yes	Meets any disease-specific whitelist criterion
+	functional_candidate	derived (4b)	yes	functional_tier 1/2 or whitelist match
